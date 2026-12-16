@@ -5,6 +5,7 @@ clock = pygame.time.Clock()
 game_state = "MENU"
 running = True
 x,y = 0,0
+mouse_click = "NO"
 
 #Color
 red = (255,0,0)
@@ -33,6 +34,13 @@ screen = pygame.display.set_mode((width,height))
 pygame.display.set_caption("Snake Game")
 
 Sysfont = pygame.font.SysFont(None,50)
+game_name_font = pygame.font.SysFont(None,70)
+start_font = pygame.font.SysFont(None,50)
+dead_title_font = pygame.font.SysFont(None,70)
+restart_font = pygame.font.SysFont(None,50)
+back_menu_font = pygame.font.SysFont(None,50)
+quit_font = pygame.font.SysFont(None,50)
+version_font = pygame.font.SysFont(None,30)
 
 class Apple:
     def __init__(self):
@@ -113,11 +121,10 @@ class Snake:
             self.snake_y = 0
         if self.snake_y <= -1:
             self.snake_y = self.rows - 1
-
+        
         #Check Dead
         if self.snake_pos[0] in self.snake_pos[1:]:
             self.is_dead = True
-            print("DEAD")
         else:
             self.is_dead = False
 
@@ -129,6 +136,16 @@ class Snake:
                                      (pixel_x,pixel_y,self.width,self.height))
                     score_text = self.score_font.render(f"Score: {self.score}" , True , white )
                     screen.blit(score_text,(10,10))       
+
+    def reset(self):
+        self.snake_x = 0
+        self.sanke_y  = 0
+        self.score = 0
+        self.snake_pos = [(0,0)]
+        self.frame_count = 0
+        self.is_dead = False
+        self.direction = "RIGHT"
+
 snake = Snake(width,height)
 
 while running:
@@ -137,11 +154,91 @@ while running:
         if  event.type == pygame.QUIT:
             running = False
 
-    screen.fill(black)
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            if mouse_click == "NO":
+                mouse_click = "YES"
 
-    snake.update(apple)
-    snake.draw(screen)
-    apple.draw(screen)
+    if game_state == "MENU":
+        screen.fill(black)
+
+        mousepos = pygame.mouse.get_pos()
+
+        game_name_text = game_name_font.render(game_name , True , white)
+        game_name_rect = game_name_text.get_rect(center=(width / 2,height / 2 - 100))
+        screen.blit(game_name_text,game_name_rect)
+
+        start_text = start_font.render(start , True , white)
+        start_rect = start_text.get_rect(center=(width / 2,height / 2 ))
+        screen.blit(start_text,start_rect)
+
+        quit_text = quit_font.render(quit , True , white)
+        quit_rect = quit_text.get_rect(center=(width / 2,height / 2 + 100))
+        screen.blit(quit_text,quit_rect)
+
+        if start_rect.collidepoint(mousepos):
+            start_text = start_font.render(start , True , green)
+            screen.blit(start_text,start_rect)
+            if mouse_click == "YES":
+                game_state = "PLAY"
+        
+        if quit_rect.collidepoint(mousepos):
+            quit_text = quit_font.render(quit , True , green)
+            screen.blit(quit_text,quit_rect)
+            if mouse_click == "YES":
+                running = False
+
+    elif game_state == "PLAY":
+        screen.fill(black)
+        mouse_click = "NO"
+
+        snake.update(apple)
+        snake.draw(screen)
+        apple.draw(screen)
+        if snake.is_dead == True:
+            game_state = "DEAD"
+
+    elif game_state == "DEAD":
+        screen.fill(black)
+
+        mousepos = pygame.mouse.get_pos()
+
+        dead_title_text = dead_title_font.render(dead_title , True , red)
+        dead_title_rect = dead_title_text.get_rect(center=(width / 2,height / 2 - 100))
+        screen.blit(dead_title_text,dead_title_rect)
+
+        restart_text = restart_font.render(restart , True , white)
+        restart_rect = restart_text.get_rect(center=(width / 2,height / 2 ))
+        screen.blit(restart_text,restart_rect)
+
+        back_menu_text = back_menu_font.render(back_menu , True , white)
+        back_menu_rect = back_menu_text.get_rect(center=(width / 2, height / 2 + 100))
+        screen.blit(back_menu_text,back_menu_rect)
+        
+        quit_text = quit_font.render(quit , True , white)
+        quit_rect = quit_text.get_rect(center=(width / 2,height / 2 + 200))
+        screen.blit(quit_text,quit_rect)
+
+        if quit_rect.collidepoint(mousepos):
+            quit_text = quit_font.render(quit , True , green)
+            screen.blit(quit_text,quit_rect)
+            if mouse_click == "YES":
+                running = False
+
+        if restart_rect.collidepoint(mousepos):
+            restart_text = restart_font.render(restart , True , green)
+            screen.blit(restart_text,restart_rect)
+            if mouse_click == "YES":
+                snake.reset()
+                mouse_click = "NO"
+                game_state = "PLAY"
+
+        elif back_menu_rect.collidepoint(mousepos):
+            back_menu_text = back_menu_font.render(back_menu , True , green)
+            screen.blit(back_menu_text,back_menu_rect)
+            if mouse_click == "YES":
+                snake.reset()
+                mouse_click = "NO"
+                game_state = "MENU"
 
     clock.tick(fps)
     pygame.display.update()

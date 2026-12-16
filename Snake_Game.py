@@ -34,6 +34,28 @@ pygame.display.set_caption("Snake Game")
 
 Sysfont = pygame.font.SysFont(None,50)
 
+class Apple:
+    def __init__(self):
+        self.cell_size = 20
+        self.width = cell_size
+        self.height = cell_size
+        self.cols = width // self.width
+        self.rows = height // self.height        
+        self.apple_x = random.randint(0,self.cols-2)
+        self.apple_y = random.randint(0,self.rows-2)
+        self.apple_color = red
+
+    def update(self):
+        if (self.apple_x,self.apple_y) in snake.snake_pos:
+            apple_x = random.randint(0,self.cols - 2)
+            apple_y = random.randint(0,self.rows - 2) 
+
+    def draw(self,screen):
+        pixel_apple_x = self.apple_x * self.width
+        pixel_apple_y = self.apple_y * self.height
+        pygame.draw.rect(screen,self.apple_color,
+                        (pixel_apple_x,pixel_apple_y,self.width,self.height))
+apple = Apple()
 class Snake:
     def __init__(self,width,height):
         self.cell_size = 20
@@ -104,6 +126,9 @@ while running:
 
     snake.update()
     snake.draw(screen)
+
+    apple.update()
+    apple.draw(screen)
 
     clock.tick(fps)
     pygame.display.update()

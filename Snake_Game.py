@@ -1,4 +1,19 @@
 import pygame , random
+import cv2
+import numpy as np
+import os
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+pygame.init()
+
+dead_path = os.path.join(BASE_DIR,"assets","sounds","UGH.mp3")
+dead_sound = pygame.mixer.Sound(dead_path)
+dead_count = 0
+
+rick_roll_sound_path = os.path.join(BASE_DIR,"assets","sounds","Rickroll.mp3")
+rick_roll_sound = pygame.mixer.Sound(rick_roll_sound_path)
+rick_count = 0
 
 fps = 60
 clock = pygame.time.Clock()
@@ -29,7 +44,6 @@ dead_title = "YOU ARE DEAD"
 restart = "Restart Game"
 back_menu = "Go Back To Menu"
 
-pygame.init()
 screen = pygame.display.set_mode((width,height))
 pygame.display.set_caption("Snake Game")
 
@@ -59,6 +73,55 @@ class Apple:
         pygame.draw.rect(screen,self.apple_color,
                         (pixel_apple_x,pixel_apple_y,self.width,self.height))
 apple = Apple()
+class VideoPlayer:
+    def __init__(self, path, screen_size):
+        self.cap = cv2.VideoCapture(path)
+
+        self.width, self.height = screen_size
+
+        self.fps = self.cap.get(cv2.CAP_PROP_FPS)
+        if self.fps <= 0:
+            self.fps = 30
+
+        self.frame_delay = 1000 / self.fps
+        self.last_frame_time = 0
+
+        self.surface = None
+        self.finished = False
+
+    def update(self):
+        current_time = pygame.time.get_ticks()
+
+        if current_time - self.last_frame_time >= self.frame_delay:
+            ret, frame = self.cap.read()
+
+            if not ret:
+                self.finished = True
+                return
+
+            # OpenCV dùng BGR, Pygame cần RGB
+            frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+
+            # Chuyển frame thành Surface
+            frame = np.transpose(frame, (1, 0, 2))
+            self.surface = pygame.surfarray.make_surface(frame)
+
+            # Điều chỉnh kích thước video
+            self.surface = pygame.transform.scale(
+                self.surface,
+                (self.width, self.height)
+            )
+
+            self.last_frame_time = current_time
+
+    def draw(self, screen):
+        if self.surface:
+            screen.blit(self.surface, (0, 0))
+
+    def close(self):
+        self.cap.release()
+rick_roll_path = os.path.join(BASE_DIR,"assets","video","Rickroll.mp4")
+Rickroll = VideoPlayer(rick_roll_path,(width,height))
 class Snake:
     def __init__(self,width,height):
         self.cell_size = 20
@@ -145,7 +208,6 @@ class Snake:
         self.frame_count = 0
         self.is_dead = False
         self.direction = "RIGHT"
-
 snake = Snake(width,height)
 
 while running:
@@ -160,6 +222,10 @@ while running:
 
     if game_state == "MENU":
         screen.fill(black)
+        rick_roll_sound.stop()
+
+        dead_count = 0
+        rick_count = 0
 
         mousepos = pygame.mouse.get_pos()
 
@@ -190,6 +256,12 @@ while running:
     elif game_state == "PLAY":
         screen.fill(black)
         mouse_click = "NO"
+        rick_roll_sound.stop()
+
+        dead_count = 0
+        rick_count = 0
+
+        rick = random.randint(0,5)
 
         snake.update(apple)
         snake.draw(screen)
@@ -201,6 +273,17 @@ while running:
         screen.fill(black)
 
         mousepos = pygame.mouse.get_pos()
+
+        dead_count +=1
+        if dead_count == 2 :
+            dead_sound.play()
+
+        if rick == 1:
+            rick_count += 1
+            if rick_count == 1:
+                rick_roll_sound.play()
+            Rickroll.update()
+            Rickroll.draw(screen)
 
         dead_title_text = dead_title_font.render(dead_title , True , red)
         dead_title_rect = dead_title_text.get_rect(center=(width / 2,height / 2 - 100))
